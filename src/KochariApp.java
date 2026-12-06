@@ -88,6 +88,7 @@ public class KochariApp extends JFrame implements Tracer<Dancer> {
       else
         stopPlaying();
     });
+    modeBox.setSelectedIndex(1);                                  // an operation starts playing as soon as it is pressed
     reset();
   }
 
@@ -133,9 +134,11 @@ public class KochariApp extends JFrame implements Tracer<Dancer> {
       showStep(steps.size() - 1);
       stage.settle();
     } else {
-      showStep(0);
+      current = 0;
       if (mode.startsWith("Play"))
         startPlaying();
+      else
+        showStep(0);
     }
   }
 
@@ -192,6 +195,8 @@ public class KochariApp extends JFrame implements Tracer<Dancer> {
     codePanel.show(s.method, s.line, s.isError() || isThrowLine(s));
 
     String text = (s.getMessage() != null) ? s.getMessage() : fill(SourceCode.getNote(s.method, s.line), s);
+    if (current == 0 && steps.size() > 1 && !player.isRunning())
+      text += "\n\n>> The operation has only started. Press Next step (or Play) to continue.";
     explanation.setText(text);
     explanation.setCaretPosition(0);
     boolean red = s.isError() || isThrowLine(s);
@@ -240,15 +245,17 @@ public class KochariApp extends JFrame implements Tracer<Dancer> {
 
   private void startPlaying() {
     player.setDelay(2200 - 200 * speed.getValue());
+    player.setInitialDelay(player.getDelay());
     player.start();
     playButton.setText("Pause");
+    showStep(current);                                            // refreshes the texts and the buttons
   }
 
   private void stopPlaying() {
     if (player != null) player.stop();
     playButton.setText("Play");
     if (!steps.isEmpty())
-      playButton.setEnabled(current < steps.size() - 1);
+      showStep(current);                                          // refreshes the texts and the buttons
   }
 
   // ---------------- the operations behind the buttons ----------------
